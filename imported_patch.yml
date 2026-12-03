@@ -1,0 +1,113 @@
+Version: 1.2
+
+PPU-db1e09abb1a2785532b89e9a366d2510ba8e070c:
+  "60 FPS":
+    Games:
+      "J-Stars Victory VS+":
+        BLUS31519: [ 01.00 ]
+    Author: "Goku ssj5"
+    Notes: "Native 60 FPS unlock with decoupled HUD, Menus, Animations, Hitboxes, and Projectiles"
+    Patch Version: 1.00
+    Patch:
+      # ========================================================================
+      # 1. Core Timing, Presentation & Global Multipliers
+      # ========================================================================
+      - [ be32, 0x002fe81c, 0x38800001 ] # GCM Flip Mode: li r4, 1 (Unlock 60 FPS presentation)
+      - [ be32, 0x002fe688, 0x3860003c ] # Global Time Divisor: li r3, 60 (Set logic base to 60Hz)
+      - [ be32, 0x008d5d14, 0x3f800000 ] # Facial Animation Sync: 1.0f
+      - [ be32, 0x008cd160, 0x3f000000 ] # Global Projectile Lifetime Multiplier: 0.5f
+      # - [ be32, 0x00101464, 0x3b6003e8 ] # Optional Battle Timer Override: li r27, 1000s (Default stock = 300s)
+
+      # ========================================================================
+      # 2. Battle Node Detection & HUD Isolation (30Hz on Odd Frames)
+      # ========================================================================
+      - [ calloc, 0x002fe784, 31 ] # Find battle node 0x008765a8 on odd frames, set 0x24(r12)=1, resume stock path
+      - [ be32, 0x00000000, 0x3d800099 ] #   +000 lis   r12, 0x99
+      - [ be32, 0x00000000, 0x398c8000 ] #   +004 addi  r12, r12, -0x8000
+      - [ be32, 0x00000000, 0x38000000 ] #   +008 li    r0, 0
+      - [ be32, 0x00000000, 0x900c0024 ] #   +00c stw   r0, 0x24(r12)
+      - [ be32, 0x00000000, 0x3d600097 ] #   +010 lis   r11, 0x97
+      - [ be32, 0x00000000, 0x816bb828 ] #   +014 lwz   r11, -0x47d8(r11)
+      - [ be32, 0x00000000, 0x716b0001 ] #   +018 andi. r11, r11, 1
+      - [ be32, 0x00000000, 0x41820058 ] #   +01c beq   +0x74 (even frame -> stock)
+      - [ be32, 0x00000000, 0x817e0c08 ] #   +020 lwz   r11, 0xc08(r30)
+      - [ be32, 0x00000000, 0x816b000c ] #   +024 lwz   r11, 0xc(r11)
+      - [ be32, 0x00000000, 0x2c0b0000 ] #   +028 cmpwi r11, 0
+      - [ be32, 0x00000000, 0x41820048 ] #   +02c beq   +0x74
+      - [ be32, 0x00000000, 0x816b000c ] #   +030 lwz   r11, 0xc(r11)
+      - [ be32, 0x00000000, 0x2c0b0000 ] #   +034 cmpwi r11, 0
+      - [ be32, 0x00000000, 0x4182003c ] #   +038 beq   +0x74
+      - [ be32, 0x00000000, 0x814b000c ] #   +03c lwz   r10, 0xc(r11)
+      - [ be32, 0x00000000, 0x2c0a0000 ] #   +040 cmpwi r10, 0
+      - [ be32, 0x00000000, 0x41820020 ] #   +044 beq   +0x64
+      - [ be32, 0x00000000, 0x800a0000 ] #   +048 lwz   r0, 0(r10)
+      - [ be32, 0x00000000, 0x3d200087 ] #   +04c lis   r9, 0x87
+      - [ be32, 0x00000000, 0x612965a8 ] #   +050 ori   r9, r9, 0x65a8
+      - [ be32, 0x00000000, 0x7c004800 ] #   +054 cmpw  r0, r9
+      - [ be32, 0x00000000, 0x41820014 ] #   +058 beq   +0x6c (found battle node!)
+      - [ be32, 0x00000000, 0x814a0008 ] #   +05c lwz   r10, 8(r10)
+      - [ be32, 0x00000000, 0x4bffffe0 ] #   +060 b     +0x40
+      - [ be32, 0x00000000, 0x816b0008 ] #   +064 lwz   r11, 8(r11)
+      - [ be32, 0x00000000, 0x4bffffcc ] #   +068 b     +0x34
+      - [ be32, 0x00000000, 0x38000001 ] #   +06c li    r0, 1
+      - [ be32, 0x00000000, 0x900c0024 ] #   +070 stw   r0, 0x24(r12)
+      - [ be32, 0x00000000, 0x817e0c08 ] #   +074 lwz   r11, 0xc08(r30) (stock)
+      - [ jump, 0x00000000, 0x002fe788 ] #   +078 resume stock main loop
+
+      - [ calloc, 0x000cd3e8, 15 ] # pass3 gate: skip system 13 (0x00002000 HUD mask) on odd frames
+      - [ be32, 0x00000000, 0x3d800099 ] #   +000 lis   r12, 0x99
+      - [ be32, 0x00000000, 0x398c8000 ] #   +004 addi  r12, r12, -0x8000
+      - [ be32, 0x00000000, 0x800c0024 ] #   +008 lwz   r0, 0x24(r12)
+      - [ be32, 0x00000000, 0x2c000000 ] #   +00c cmpwi r0, 0
+      - [ be32, 0x00000000, 0x41820018 ] #   +010 beq   +0x28
+      - [ be32, 0x00000000, 0x3c000000 ] #   +014 lis   r0, 0x0000
+      - [ be32, 0x00000000, 0x60002000 ] #   +018 ori   r0, r0, 0x2000
+      - [ be32, 0x00000000, 0x7c00fc30 ] #   +01c srw   r0, r0, r31
+      - [ be32, 0x00000000, 0x70000001 ] #   +020 andi. r0, r0, 1
+      - [ be32, 0x00000000, 0x40820014 ] #   +024 bne   +0x38
+      - [ be32, 0x00000000, 0x3c000003 ] #   +028 lis   r0, 3
+      - [ be32, 0x00000000, 0x60000048 ] #   +02c ori   r0, r0, 0x48
+      - [ be32, 0x00000000, 0x7c0903a6 ] #   +030 mtctr r0
+      - [ be32, 0x00000000, 0x4e800421 ] #   +034 bctrl
+      - [ jump, 0x00000000, 0x000cd3ec ] #   +038
+
+      # ========================================================================
+      # 3. Menu & UI Motion Decoupling (30Hz Parity Skip)
+      # ========================================================================
+      - [ calloc, 0x00329f1c, 7 ] # FUN_00329f1c: skip odd frames to maintain native 30Hz menu speed
+      - [ be32, 0x00000000, 0x3d200097 ] #   +000 lis   r9, 0x0097
+      - [ be32, 0x00000000, 0x8149b828 ] #   +004 lwz   r10, -0x47d8(r9)
+      - [ be32, 0x00000000, 0x71400001 ] #   +008 andi. r0, r10, 1
+      - [ be32, 0x00000000, 0x4082000c ] #   +00c bne   +0x18 (Odd frame -> jump to blr)
+      - [ be32, 0x00000000, 0xf821ff91 ] #   +010 stdu  r1, -0x70(r1) (Even frame -> stock entry)
+      - [ jump, 0x00000000, 0x00329f20 ] #   +014 resume FUN_00329f1c + 4
+      - [ be32, 0x00000000, 0x4e800020 ] #   +018 blr (Odd frame -> safe return)
+
+      # ========================================================================
+      # 4. Skeletal Animation & Hitbox Time-Step Normalization
+      # ========================================================================
+      - [ calloc, 0x00503a68, 6 ] # Scale skeletal animation delta by 0.5f
+      - [ be32, 0x00000000, 0x3d603f00 ] #   +000 lis   r11, 0x3f00 (0.5f)
+      - [ be32, 0x00000000, 0x9161fff8 ] #   +004 stw   r11, -0x8(r1)
+      - [ be32, 0x00000000, 0xc181fff8 ] #   +008 lfs   f12, -0x8(r1)
+      - [ be32, 0x00000000, 0xefff0332 ] #   +00c fmuls f31, f31, f12 (f31 *= 0.5)
+      - [ be32, 0x00000000, 0xefe0f82a ] #   +010 fadds f31, f0, f31 (stock instruction)
+      - [ jump, 0x00000000, 0x00503a6c ] #   +014 resume animation loop
+
+      - [ calloc, 0x00094ca8, 16 ] # Entity/Hitbox time scale normalization (0.5f branch handling)
+      - [ be32, 0x00000000, 0x7d8802a6 ] #   +000 mflr  r12
+      - [ be32, 0x00000000, 0x3d60000c ] #   +004 lis   r11, 0x000c
+      - [ be32, 0x00000000, 0x616b51ac ] #   +008 ori   r11, r11, 0x51ac (FUN_000c51ac)
+      - [ be32, 0x00000000, 0x7d6903a6 ] #   +00c mtctr r11
+      - [ be32, 0x00000000, 0x4e800421 ] #   +010 bctrl -> f1 = entity time scale
+      - [ be32, 0x00000000, 0x3d603f00 ] #   +014 lis   r11, 0x3f00 (0.5f)
+      - [ be32, 0x00000000, 0x9161fff8 ] #   +018 stw   r11, -0x8(r1)
+      - [ be32, 0x00000000, 0xc001fff8 ] #   +01c lfs   f0, -0x8(r1) (f0 = 0.5f)
+      - [ be32, 0x00000000, 0x815d0008 ] #   +020 lwz   r10, 0x8(r29)
+      - [ be32, 0x00000000, 0x2f8a0000 ] #   +024 cmpwi cr7, r10, 0x0
+      - [ be32, 0x00000000, 0x419e000c ] #   +028 beq   cr7, +0x0c (-> 0x34)
+      - [ be32, 0x00000000, 0xec210032 ] #   +02c fmuls f1, f1, f0 (scale active entity by 0.5x)
+      - [ be32, 0x00000000, 0x48000008 ] #   +030 b     +0x08 (-> 0x38)
+      - [ be32, 0x00000000, 0xfc200090 ] #   +034 fmr   f1, f0 (base state -> 0.5f)
+      - [ be32, 0x00000000, 0x7d8803a6 ] #   +038 mtlr  r12
+      - [ jump, 0x00000000, 0x00094cac ] #   +03c resume hitbox/entity logic
